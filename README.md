@@ -19,6 +19,7 @@ Generate SSL/TLS certificates for secure TCP connections in InterSystems IRIS. T
   - [Step 2: Configure Business Service](#step-2-configure-business-service)
   - [Step 3: Configure Business Operation](#step-3-configure-business-operation)
   - [Verification](#verification)
+  - [Testing Setup](#testing-setup)
 - [Certificate Details](#certificate-details)
 - [Security Notes](#security-notes)
 - [Troubleshooting](#troubleshooting)
@@ -264,10 +265,64 @@ First, create SSL/TLS Configuration objects in the Management Portal:
 
 ### Verification
 
-Test your SSL/TLS connection:
-- Check the Event Log for SSL handshake messages
-- Verify the connection establishes successfully
-- Monitor for any certificate validation errors
+To verify your SSL/TLS configuration is working correctly:
+
+1. **Test the Client SSL/TLS Configuration**
+   - Navigate to: **System Administration > Security > SSL/TLS Configurations**
+   - Open your `HL7-Client-TLS` configuration
+   - Click the **Test** button
+   - Enter the hostname: `localhost` (or `127.0.0.1`)
+   - Enter the port number of your Business Service (e.g., `9500`)
+   - Click **Test Connection**
+   - You should see a success message indicating the SSL/TLS handshake completed
+
+2. **Check for Success**
+   - If the test passes, your certificates are correctly configured
+   - Both the client and server certificates are trusted by the CA
+   - The SSL/TLS connection can be established
+
+3. **If the Test Fails**
+   - Check the error message for details (certificate verification, hostname mismatch, etc.)
+   - Verify the Business Service is running and listening on the specified port
+   - Ensure the CA certificate is properly configured in both SSL/TLS configurations
+
+### Testing Setup
+
+For local testing of SSL/TLS certificates on a single IRIS instance:
+
+#### Business Service Configuration (Receiver)
+
+1. In your **HL7 TCP Business Service** settings:
+   - **Port**: Choose an available port (e.g., `9500`, `9600`, or `10000`)
+   - **Bind to Address**: Leave blank to listen on all interfaces, or use `127.0.0.1` for localhost only
+   - **SSL Config**: `HL7-Server-TLS`
+
+#### Business Operation Configuration (Sender)
+
+1. In your **HL7 TCP Business Operation** settings:
+   - **Host**: `localhost` (or `127.0.0.1`)
+   - **Port**: Same port as the Business Service (e.g., `9500`)
+   - **SSL Config**: `HL7-Client-TLS`
+
+#### Important Notes for Testing
+
+- Ensure your server certificate includes `localhost` in the Subject Alternative Names:
+  ```json
+  "hostname": "hl7-server.local",
+  "alternative_names": ["*.local", "localhost"],
+  "ip_addresses": ["127.0.0.1"]
+  ```
+- The example configuration (`config_example.json`) already includes these values for testing
+- Send a test HL7 message through the Business Operation to verify the SSL/TLS connection
+- To see detailed SSL handshake messages, enable REDBUG and check the `messages.log` file
+
+#### Production Configuration
+
+For production environments connecting between different servers:
+- **Business Service**: Configure the actual hostname/IP and port where your service listens
+- **Business Operation**: Configure the remote server's hostname/IP and port
+- Ensure the server certificate's `hostname` and `alternative_names` match the actual server name
+- Update `ip_addresses` if connecting by IP address
 
 ## Certificate Details
 
