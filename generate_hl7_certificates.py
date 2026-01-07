@@ -131,14 +131,14 @@ def generate_server_certificate(server_key, ca_cert, ca_key, config):
 
 
 def generate_client_certificate(client_key, ca_cert, ca_key, config):
+    """Generate a client certificate signed by the CA (for Business Operation)."""
     defaults = config.get('defaults', {})
     client_config = config['client']
     subject = x509.Name([
         x509.NameAttribute(NameOID.COUNTRY_NAME, client_config.get('country', defaults.get('country', 'US'))),
         x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, client_config.get('state', defaults.get('state', 'State'))),
         x509.NameAttribute(NameOID.LOCALITY_NAME, client_config.get('locality', defaults.get('locality', 'City'))),
-        x509.NameAttribute(NameOID.ORGANIZATION_NAME, client_config.get('organization', defaults.get('organization', 'Organization'))
-        x509.NameAttribute(NameOID.ORGANIZATION_NAME, client_config['organization']),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, client_config.get('organization', defaults.get('organization', 'Organization'))),
         x509.NameAttribute(NameOID.COMMON_NAME, client_config['common_name']),
     ])
     
@@ -152,7 +152,8 @@ def generate_client_certificate(client_key, ca_cert, ca_key, config):
         x509.random_serial_number()
     ).not_valid_before(
         datetime.datetime.utcnow()
-    ).not_valid_after(client_config['validity_days'])
+    ).not_valid_after(
+        datetime.datetime.utcnow() + datetime.timedelta(days=client_config['validity_days'])
     ).add_extension(
         x509.BasicConstraints(ca=False, path_length=None),
         critical=True,
@@ -183,7 +184,6 @@ def load_config(config_file):
     """Load configuration from JSON file."""
     with open(config_file, 'r') as f:
         return json.load(f)
-    return cert
 
 
 def save_private_key(key, filename):
@@ -200,6 +200,12 @@ def save_private_key(key, filename):
 def save_certificate(cert, filename):
     """Save certificate to file in PEM format."""
     with open(filename, "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    print(f"Saved: {filename}")
+
+
+def main():
+    """Generate all certificates and keys."""
     parser = argparse.ArgumentParser(
         description='Generate SSL certificates for InterSystems IRIS HL7 TCP connections'
     )
@@ -261,13 +267,7 @@ def save_certificate(cert, filename):
     print(f"  - {config_name}-client-key.pem: Client private key")
     print("\nConfiguration in InterSystems IRIS:")
     print(f"  Business Service: Use {config_name}-server-cert.pem + {config_name}-server-key.pem + {config_name}-ca-cert.pem")
-    print(f"  Business Operation: Use {config_name}-client-cert.pem + {config_name}-client-key.pem + {config_name}-
-    print("\nClient Files (Business Operation - initiates connections):")
-    print("  - client-cert.pem: Client certificate")
-    print("  - client-key.pem: Client private key")
-    print("\nConfiguration in InterSystems IRIS:")
-    print("  Business Service: Use server-cert.pem + server-key.pem + ca-cert.pem")
-    print("  Business Operation: Use client-cert.pem + client-key.pem + ca-cert.pem")
+    print(f"  Business Operation: Use {config_name}-client-cert.pem + {config_name}-client-key.pem + {config_name}-ca-cert.pem")
 
 
 if __name__ == "__main__":

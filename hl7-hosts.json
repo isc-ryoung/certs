@@ -1,0 +1,23 @@
+{
+  "defaults": {
+    "country": "US",
+    "state": "MA",
+    "locality": "Boston",
+    "organization": "InterSystems"
+  },
+  "ca": {
+    "common_name": "InterSystems CA",
+    "validity_days": 3650
+  },
+  "server": {
+    "common_name": "ukm5570ryoung2",
+    "hostname": "ukm5570ryoung2",
+    "alternative_names": ["*.local", "localhost"],
+    "ip_addresses": ["127.0.0.1"],
+    "validity_days": 730
+  },
+  "client": {
+    "common_name": "HL7 Business Operation",
+    "validity_days": 730
+  }
+}

@@ -1,6 +1,6 @@
-# SSL Certificate Generator for InterSystems IRIS HL7
+# SSL Certificate Generator for InterSystems IRIS 
 
-Generate SSL/TLS certificates for secure HL7 TCP connections in InterSystems IRIS. This tool creates a complete certificate chain including CA, server, and client certificates suitable for Business Services and Operations.
+Generate SSL/TLS certificates for secure TCP connections in InterSystems IRIS. This tool creates a complete certificate chain including CA, server, and client certificates suitable for Business Services and Operations.
 
 ## Features
 
@@ -185,23 +185,62 @@ If one certificate needs different organizational details:
 
 ## InterSystems IRIS Configuration
 
-### Business Service (Server) Configuration
+### Step 1: Create SSL/TLS Configurations
 
-1. In Management Portal, navigate to your HL7 Business Service
-2. Configure SSL/TLS settings:
-   - **Certificate File**: `production-server-cert.pem`
-   - **Private Key File**: `production-server-key.pem`
-   - **CA Certificate File**: `production-ca-cert.pem`
-   - Enable SSL/TLS on the TCP port
+First, create SSL/TLS Configuration objects in the Management Portal:
 
-### Business Operation (Client) Configuration
+#### Server SSL/TLS Configuration (for Business Service)
 
-1. In Management Portal, navigate to your HL7 Business Operation
-2. Configure SSL/TLS settings:
-   - **Certificate File**: `production-client-cert.pem`
-   - **Private Key File**: `production-client-key.pem`
-   - **CA Certificate File**: `production-ca-cert.pem`
-   - Enable SSL/TLS connection
+1. Navigate to: **System Administration > Security > SSL/TLS Configurations**
+2. Click **Create New SSL/TLS Configuration**
+3. Configure the server settings:
+   - **Configuration Name**: `HL7-Server-TLS` (or your preferred name)
+   - **Type**: Select **Server**
+   - **Certificate file**: Browse to `production-server-cert.pem`
+   - **Private key file**: Browse to `production-server-key.pem`
+   - **Private key password**: Leave blank (if key is not encrypted)
+   - **CA certificate file**: Browse to `production-ca-cert.pem`
+   - **Verify peer certificate**: Check this box (recommended)
+4. Click **Save**
+
+#### Client SSL/TLS Configuration (for Business Operation)
+
+1. Navigate to: **System Administration > Security > SSL/TLS Configurations**
+2. Click **Create New SSL/TLS Configuration**
+3. Configure the client settings:
+   - **Configuration Name**: `HL7-Client-TLS` (or your preferred name)
+   - **Type**: Select **Client**
+   - **Certificate file**: Browse to `production-client-cert.pem`
+   - **Private key file**: Browse to `production-client-key.pem`
+   - **Private key password**: Leave blank (if key is not encrypted)
+   - **CA certificate file**: Browse to `production-ca-cert.pem`
+   - **Verify peer certificate**: Check this box (recommended)
+4. Click **Save**
+
+### Step 2: Configure Business Service
+
+1. Navigate to your Production in the Management Portal
+2. Open your **HL7 TCP Business Service** configuration
+3. In the **Additional Settings** section:
+   - **SSL Config**: Select `HL7-Server-TLS` (the server configuration created above)
+   - Enable any other SSL-related settings as needed
+4. Click **Apply** and restart the Business Service
+
+### Step 3: Configure Business Operation
+
+1. Navigate to your Production in the Management Portal
+2. Open your **HL7 TCP Business Operation** configuration
+3. In the **Additional Settings** section:
+   - **SSL Config**: Select `HL7-Client-TLS` (the client configuration created above)
+   - Enable any other SSL-related settings as needed
+4. Click **Apply** and restart the Business Operation
+
+### Verification
+
+Test your SSL/TLS connection:
+- Check the Event Log for SSL handshake messages
+- Verify the connection establishes successfully
+- Monitor for any certificate validation errors
 
 ## Certificate Details
 
