@@ -1,7 +1,29 @@
 # SSL Certificate Generator for InterSystems IRIS 
 
 Generate SSL/TLS certificates for secure TCP connections in InterSystems IRIS. This tool creates a complete certificate chain including CA, server, and client certificates suitable for Business Services and Operations.
+## Table of Contents
 
+- [Features](#features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+  - [Configuration File Structure](#configuration-file-structure)
+  - [Configuration Options](#configuration-options)
+- [Usage Examples](#usage-examples)
+  - [Example 1: Create Production Certificates](#example-1-create-production-certificates)
+  - [Example 2: Create Multiple Environment Certificates](#example-2-create-multiple-environment-certificates)
+  - [Example 3: Custom Output Directory](#example-3-custom-output-directory)
+  - [Example 4: Override Defaults for Specific Certificate](#example-4-override-defaults-for-specific-certificate)
+- [InterSystems IRIS Configuration](#intersystems-iris-configuration)
+  - [Step 1: Create SSL/TLS Configurations](#step-1-create-ssltls-configurations)
+  - [Step 2: Configure Business Service](#step-2-configure-business-service)
+  - [Step 3: Configure Business Operation](#step-3-configure-business-operation)
+  - [Verification](#verification)
+- [Certificate Details](#certificate-details)
+- [Security Notes](#security-notes)
+- [Troubleshooting](#troubleshooting)
+- [Command-Line Reference](#command-line-reference)
+- [License](#license)
 ## Features
 
 - **Self-signed CA certificate** - Acts as your own certificate authority
@@ -199,8 +221,10 @@ First, create SSL/TLS Configuration objects in the Management Portal:
    - **Certificate file**: Browse to `production-server-cert.pem`
    - **Private key file**: Browse to `production-server-key.pem`
    - **Private key password**: Leave blank (if key is not encrypted)
-   - **CA certificate file**: Browse to `production-ca-cert.pem`
-   - **Verify peer certificate**: Check this box (recommended)
+   - **File containing trusted Certificate Authority certificate(s)**: Browse to `production-ca-cert.pem`
+   - **Client certificate verification**: Select **Require** (for mutual TLS authentication)
+     - This ensures that connecting clients must present a valid certificate signed by your CA
+     - Alternatively, select **Request** to make client certificates optional
 4. Click **Save**
 
 #### Client SSL/TLS Configuration (for Business Operation)
@@ -213,15 +237,18 @@ First, create SSL/TLS Configuration objects in the Management Portal:
    - **Certificate file**: Browse to `production-client-cert.pem`
    - **Private key file**: Browse to `production-client-key.pem`
    - **Private key password**: Leave blank (if key is not encrypted)
-   - **CA certificate file**: Browse to `production-ca-cert.pem`
-   - **Verify peer certificate**: Check this box (recommended)
+   - **File containing trusted Certificate Authority certificate(s)**: Browse to `production-ca-cert.pem`
+     - This allows the client to verify the server's certificate is signed by your trusted CA
+   - **Server certificate verification**: Select **Require** (recommended)
+     - This ensures the client verifies the server's certificate against the CA
+     - This provides protection against man-in-the-middle attacks
 4. Click **Save**
 
 ### Step 2: Configure Business Service
 
 1. Navigate to your Production in the Management Portal
 2. Open your **HL7 TCP Business Service** configuration
-3. In the **Additional Settings** section:
+3. In the **Connection Settings** section:
    - **SSL Config**: Select `HL7-Server-TLS` (the server configuration created above)
    - Enable any other SSL-related settings as needed
 4. Click **Apply** and restart the Business Service
@@ -230,7 +257,7 @@ First, create SSL/TLS Configuration objects in the Management Portal:
 
 1. Navigate to your Production in the Management Portal
 2. Open your **HL7 TCP Business Operation** configuration
-3. In the **Additional Settings** section:
+3. In the **Connection Settings** section:
    - **SSL Config**: Select `HL7-Client-TLS` (the client configuration created above)
    - Enable any other SSL-related settings as needed
 4. Click **Apply** and restart the Business Operation
