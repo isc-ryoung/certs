@@ -1,0 +1,23 @@
+{
+  "defaults": {
+    "country": "US",
+    "state": "California",
+    "locality": "San Francisco",
+    "organization": "My Healthcare Organization"
+  },
+  "ca": {
+    "common_name": "HL7 Certificate Authority",
+    "validity_days": 3650
+  },
+  "server": {
+    "common_name": "hl7-server.local",
+    "hostname": "hl7-server.local",
+    "alternative_names": ["*.local", "localhost"],
+    "ip_addresses": ["127.0.0.1"],
+    "validity_days": 730
+  },
+  "client": {
+    "common_name": "HL7 Business Operation",
+    "validity_days": 730
+  }
+}
