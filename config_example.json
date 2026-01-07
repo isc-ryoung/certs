@@ -1,12 +1,12 @@
 {
   "defaults": {
     "country": "US",
-    "state": "California",
-    "locality": "San Francisco",
-    "organization": "My Healthcare Organization"
+    "state": "MA",
+    "locality": "Boston",
+    "organization": "InterSystems"
   },
   "ca": {
-    "common_name": "HL7 Certificate Authority",
+    "common_name": "InterSystems CA",
     "validity_days": 3650
   },
   "server": {

@@ -1,2 +1,259 @@
-# certs
-Create SSL certificates
+# SSL Certificate Generator for InterSystems IRIS HL7
+
+Generate SSL/TLS certificates for secure HL7 TCP connections in InterSystems IRIS. This tool creates a complete certificate chain including CA, server, and client certificates suitable for Business Services and Operations.
+
+## Features
+
+- **Self-signed CA certificate** - Acts as your own certificate authority
+- **Server certificate** - For Business Service (receives HL7 connections)
+- **Client certificate** - For Business Operation (initiates HL7 connections)
+- **Configurable attributes** - JSON-based configuration for easy customization
+- **Named certificate sets** - Generate multiple certificate sets using different config files
+
+## Installation
+
+1. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+## Quick Start
+
+Generate certificates using the example configuration:
+
+```bash
+python generate_hl7_certificates.py config_example.json
+```
+
+This creates certificates in the `certificates/` directory:
+- `config_example-ca-cert.pem` / `config_example-ca-key.pem`
+- `config_example-server-cert.pem` / `config_example-server-key.pem`
+- `config_example-client-cert.pem` / `config_example-client-key.pem`
+
+## Configuration
+
+### Configuration File Structure
+
+```json
+{
+  "defaults": {
+    "country": "US",
+    "state": "MA",
+    "locality": "Boston",
+    "organization": "InterSystems"
+  },
+  "ca": {
+    "common_name": "HL7 Certificate Authority",
+    "validity_days": 3650
+  },
+  "server": {
+    "common_name": "hl7-server.local",
+    "hostname": "hl7-server.local",
+    "alternative_names": ["*.local", "localhost"],
+    "ip_addresses": ["127.0.0.1"],
+    "validity_days": 730
+  },
+  "client": {
+    "common_name": "HL7 Business Operation",
+    "validity_days": 730
+  }
+}
+```
+
+### Configuration Options
+
+**defaults** - Shared values applied to all certificates (can be overridden per certificate)
+- `country` - Two-letter country code (e.g., "US")
+- `state` - State or province name
+- `locality` - City or locality name
+- `organization` - Organization name
+
+**ca** - Certificate Authority settings
+- `common_name` - CA identifier (must be unique)
+- `validity_days` - Certificate lifetime in days (default: 3650 = 10 years)
+
+**server** - Server certificate settings (Business Service)
+- `common_name` - Server identifier (typically hostname)
+- `hostname` - Primary hostname for the server
+- `alternative_names` - List of alternative DNS names
+- `ip_addresses` - List of IP addresses
+- `validity_days` - Certificate lifetime in days (default: 730 = 2 years)
+
+**client** - Client certificate settings (Business Operation)
+- `common_name` - Client identifier
+- `validity_days` - Certificate lifetime in days (default: 730 = 2 years)
+
+## Usage Examples
+
+### Example 1: Create Production Certificates
+
+1. Create a production configuration file:
+
+```bash
+# Copy the example config
+cp config_example.json production.json
+```
+
+2. Edit `production.json`:
+
+```json
+{
+  "defaults": {
+    "country": "US",
+    "state": "MA",
+    "locality": "Boston",
+    "organization": "InterSystems"
+  },
+  "ca": {
+    "common_name": "InterSystems CA",
+    "validity_days": 3650
+  },
+  "server": {
+    "common_name": "iris-prod.intersystems.com",
+    "hostname": "iris-prod.intersystems.com",
+    "alternative_names": ["iris-prod", "localhost"],
+    "ip_addresses": ["10.0.1.100", "127.0.0.1"],
+    "validity_days": 730
+  },
+  "client": {
+    "common_name": "HL7 Sender - Production",
+    "validity_days": 730
+  }
+}
+```
+
+3. Generate certificates:
+
+```bash
+python generate_hl7_certificates.py production.json
+```
+
+Output:
+```
+certificates/production-ca-cert.pem
+certificates/production-ca-key.pem
+certificates/production-server-cert.pem
+certificates/production-server-key.pem
+certificates/production-client-cert.pem
+certificates/production-client-key.pem
+```
+
+### Example 2: Create Multiple Environment Certificates
+
+Create separate certificate sets for different environments:
+
+```bash
+# Development environment
+python generate_hl7_certificates.py dev.json
+
+# Staging environment
+python generate_hl7_certificates.py staging.json
+
+# Production environment
+python generate_hl7_certificates.py production.json
+```
+
+Each generates its own set with appropriate naming:
+- `dev-server-cert.pem`, `dev-client-cert.pem`, etc.
+- `staging-server-cert.pem`, `staging-client-cert.pem`, etc.
+- `production-server-cert.pem`, `production-client-cert.pem`, etc.
+
+### Example 3: Custom Output Directory
+
+```bash
+python generate_hl7_certificates.py production.json -o /path/to/secure/certs
+```
+
+### Example 4: Override Defaults for Specific Certificate
+
+If one certificate needs different organizational details:
+
+```json
+{
+  "defaults": {
+    "country": "US",
+    "organization": "InterSystems"
+  },
+  "server": {
+    "organization": "InterSystems - IT Department",
+    "common_name": "hl7-server.local",
+    "hostname": "hl7-server.local",
+    "validity_days": 730
+  }
+}
+```
+
+## InterSystems IRIS Configuration
+
+### Business Service (Server) Configuration
+
+1. In Management Portal, navigate to your HL7 Business Service
+2. Configure SSL/TLS settings:
+   - **Certificate File**: `production-server-cert.pem`
+   - **Private Key File**: `production-server-key.pem`
+   - **CA Certificate File**: `production-ca-cert.pem`
+   - Enable SSL/TLS on the TCP port
+
+### Business Operation (Client) Configuration
+
+1. In Management Portal, navigate to your HL7 Business Operation
+2. Configure SSL/TLS settings:
+   - **Certificate File**: `production-client-cert.pem`
+   - **Private Key File**: `production-client-key.pem`
+   - **CA Certificate File**: `production-ca-cert.pem`
+   - Enable SSL/TLS connection
+
+## Certificate Details
+
+- **Key Size**: 2048-bit RSA
+- **Signature Algorithm**: SHA-256
+- **Format**: PEM (Privacy Enhanced Mail)
+- **CA Certificate**: Self-signed, can sign other certificates
+- **Server Certificate**: 
+  - Extended Key Usage: Server Authentication
+  - Includes Subject Alternative Names (SAN)
+- **Client Certificate**: 
+  - Extended Key Usage: Client Authentication
+
+## Security Notes
+
+1. **Keep private keys secure** - Never commit `*-key.pem` files to version control
+2. **Use different CAs for different environments** - Don't reuse production CA in dev/test
+3. **Rotate certificates before expiration** - Set calendar reminders based on `validity_days`
+4. **Secure file permissions** - Restrict access to certificate files on server:
+   ```bash
+   chmod 600 *-key.pem
+   chmod 644 *-cert.pem
+   ```
+
+## Troubleshooting
+
+### Certificate Verification Failed
+- Ensure the CA certificate is configured on both Business Service and Operation
+- Verify hostnames match between certificate and connection settings
+- Check certificate expiration dates
+
+### Connection Refused
+- Verify SSL/TLS is enabled on both endpoints
+- Check firewall rules allow the TCP port
+- Confirm correct certificate and key files are specified
+
+## Command-Line Reference
+
+```bash
+usage: generate_hl7_certificates.py [-h] [-o OUTPUT_DIR] config
+
+Generate SSL certificates for InterSystems IRIS HL7 TCP connections
+
+positional arguments:
+  config                Path to JSON configuration file (e.g., config_example.json)
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -o OUTPUT_DIR, --output-dir OUTPUT_DIR
+                        Output directory for certificates (default: certificates)
+```
+
+## License
+
+This tool uses the cryptography library for certificate generation.
